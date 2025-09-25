@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timer & Stopwatch</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body id="mainBody" class="bg-gradient-to-br from-gray-900 to-gray-800 min-h-screen flex items-center justify-center text-white transition-all duration-500">
+  <div class="absolute top-4 right-4 flex space-x-2">
+    <button id="themeToggle" onclick="toggleTheme()" class="bg-gray-500 hover:bg-gray-600 px-4 py-2 rounded-xl transition">🌙 Dark Mode</button>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl w-full p-4">
+    <!-- Stopwatch Card -->
+    <div class="card backdrop-blur-lg bg-white/10 rounded-2xl shadow-lg p-6 text-center transition">
+      <h1 class="text-2xl font-bold mb-4">Stopwatch</h1>
+      <div id="stopwatch" class="text-4xl font-mono mb-6 transition-all duration-300 ease-in-out">00:00:00</div>
+      <div class="space-x-2">
+        <button onclick="startStopwatch()" class="bg-green-500 hover:bg-green-600 px-4 py-2 rounded-xl">Start</button>
+        <button onclick="stopStopwatch()" class="bg-yellow-500 hover:bg-yellow-600 px-4 py-2 rounded-xl">Stop</button>
+        <button onclick="resetStopwatch()" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-xl">Reset</button>
+      </div>
+    </div>
+
+    <!-- Timer Card -->
+    <div class="card backdrop-blur-lg bg-white/10 rounded-2xl shadow-lg p-6 text-center transition">
+      <h1 class="text-2xl font-bold mb-4">Timer</h1>
+      <div class="flex justify-center mb-4">
+        <input id="minutes" type="number" placeholder="Min" min="0" class="w-20 text-center rounded-lg text-black p-2 mx-1">
+        <input id="seconds" type="number" placeholder="Sec" min="0" max="59" class="w-20 text-center rounded-lg text-black p-2 mx-1">
+      </div>
+      <div id="timer" class="text-4xl font-mono mb-6 transition-all duration-300 ease-in-out">00:00</div>
+      <div class="space-x-2 mb-3">
+        <button onclick="startTimer()" class="bg-green-500 hover:bg-green-600 px-4 py-2 rounded-xl">Start</button>
+        <button onclick="stopTimer()" class="bg-yellow-500 hover:bg-yellow-600 px-4 py-2 rounded-xl">Stop</button>
+        <button onclick="resetTimer()" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-xl">Reset</button>
+      </div>
+      <button id="muteButton" onclick="toggleMute()" class="bg-gray-500 hover:bg-gray-600 px-4 py-2 rounded-xl transition">
+        🔊 Sound On
+      </button>
+    </div>
+  </div>
+
+  <!-- Beep Sound -->
+  <audio id="beep-sound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" preload="auto"></audio>
+
+  <script>
+    // Stopwatch
+    let stopwatchInterval;
+    let stopwatchSeconds = 0;
+
+    function updateStopwatch() {
+      let hrs = String(Math.floor(stopwatchSeconds / 3600)).padStart(2, '0');
+      let mins = String(Math.floor((stopwatchSeconds % 3600) / 60)).padStart(2, '0');
+      let secs = String(stopwatchSeconds % 60).padStart(2, '0');
+      const display = document.getElementById("stopwatch");
+      display.textContent = `${hrs}:${mins}:${secs}`;
+      display.classList.add("scale-110");
+      setTimeout(() => display.classList.remove("scale-110"), 200);
+    }
+
+    function startStopwatch() {
+      if (!stopwatchInterval) {
+        stopwatchInterval = setInterval(() => {
+          stopwatchSeconds++;
+          updateStopwatch();
+        }, 1000);
+      }
+    }
+
+    function stopStopwatch() {
+      clearInterval(stopwatchInterval);
+      stopwatchInterval = null;
+    }
+
+    function resetStopwatch() {
+      stopStopwatch();
+      stopwatchSeconds = 0;
+      updateStopwatch();
+    }
+
+    // Timer with sound
+    let timerInterval;
+    let timerTime = 0;
+    let isMuted = false; // mute toggle state
+
+    function updateTimer() {
+      let mins = String(Math.floor(timerTime / 60)).padStart(2, '0');
+      let secs = String(timerTime % 60).padStart(2, '0');
+      const display = document.getElementById("timer");
+      display.textContent = `${mins}:${secs}`;
+      display.classList.add("scale-110");
+      setTimeout(() => display.classList.remove("scale-110"), 200);
+    }
+
+    function startTimer() {
+      if (!timerInterval) {
+        let minInput = parseInt(document.getElementById("minutes").value) || 0;
+        let secInput = parseInt(document.getElementById("seconds").value) || 0;
+        if (timerTime === 0) timerTime = minInput * 60 + secInput;
+
+        timerInterval = setInterval(() => {
+          if (timerTime > 0) {
+            timerTime--;
+            updateTimer();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            if (!isMuted) {
+              document.getElementById("beep-sound").play();
+            }
+            alert("Time's up!");
+          }
+        }, 1000);
+      }
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function resetTimer() {
+      stopTimer();
+      timerTime = 0;
+      updateTimer();
+    }
+
+    // Toggle Sound
+    function toggleMute() {
+      isMuted = !isMuted;
+      const muteButton = document.getElementById("muteButton");
+      muteButton.textContent = isMuted ? "🔇 Sound Off" : "🔊 Sound On";
+      muteButton.classList.toggle("bg-red-500", isMuted);
+      muteButton.classList.toggle("bg-gray-500", !isMuted);
+    }
+
+    // Toggle Dark/Light Mode
+    function toggleTheme() {
+      const body = document.getElementById("mainBody");
+      const themeBtn = document.getElementById("themeToggle");
+      const cards = document.querySelectorAll(".card");
+
+      if (body.classList.contains("from-gray-900")) {
+        // Switch to Light Mode
+        body.classList.remove("from-gray-900", "to-gray-800", "text-white");
+        body.classList.add("from-gray-100", "to-gray-200", "text-black");
+        cards.forEach(card => {
+          card.classList.remove("bg-white/10");
+          card.classList.add("bg-white/80");
+        });
+        themeBtn.textContent = "☀️ Light Mode";
+      } else {
+        // Switch to Dark Mode
+        body.classList.remove("from-gray-100", "to-gray-200", "text-black");
+        body.classList.add("from-gray-900", "to-gray-800", "text-white");
+        cards.forEach(card => {
+          card.classList.remove("bg-white/80");
+          card.classList.add("bg-white/10");
+        });
+        themeBtn.textContent = "🌙 Dark Mode";
+      }
+    }
+  </script>
+</body>
+</html>
